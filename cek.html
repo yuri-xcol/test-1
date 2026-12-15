@@ -1758,6 +1758,8 @@ function turnTowards(current, target, amount) {
 
 // ---------- Vehicle camera ----------
 const CAR_CAM_LERP = 4.5;    // camera smoothing speed while driving
+const DRIVE_CAM_RECENTER_SPEED = 3.5;
+const DRIVE_CAM_PITCH = 0.32;
 
 let smoothCamPos = null;
 let smoothLookAt = null;
@@ -1911,6 +1913,12 @@ function animate() {
 
   if (fountainWater) { const s = 1 + Math.sin(elapsed * 2.5) * 0.03; fountainWater.scale.set(s, 1, s); }
   clouds.forEach(function(cloud) { cloud.position.x += delta * 0.35; if (cloud.position.x > 160) cloud.position.x = -160; });
+
+  if (drivingVehicle && !dragging) {
+    const recenter = 1 - Math.exp(-DRIVE_CAM_RECENTER_SPEED * delta);
+    yaw = turnTowards(yaw, drivingVehicle.group.rotation.y + Math.PI, recenter);
+    pitch += (DRIVE_CAM_PITCH - pitch) * recenter;
+  }
 
   const target = activeTransform.position.clone();
   target.y += drivingVehicle ? (drivingVehicle.type === 'bike' ? 1.5 : 1.1) : 1.6;
