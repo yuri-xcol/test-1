@@ -26,6 +26,69 @@
   .city-map h2 { font-size: 10px; letter-spacing: 0.1em; text-align: center; margin-bottom: 6px; }
   .city-map p { font-size: 9px; opacity: 0.8; text-align: center; margin-top: 5px; }
 
+  .mini-map-panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 12;
+    width: 194px; padding: 8px; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 18px; background: rgba(8, 15, 25, 0.78);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.38); backdrop-filter: blur(8px);
+  }
+  .mini-map-head { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 6px; }
+  .mini-map-head strong { font-size: 9px; letter-spacing: 0.16em; color: #e2e8f0; }
+  .mini-map-head span { font-size: 8px; color: #94a3b8; letter-spacing: 0.08em; }
+  #miniMap { display: block; width: 176px; height: 176px; border-radius: 50%; }
+
+  .splash-screen {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+    overflow: hidden; color: white; text-align: center;
+    background:
+      radial-gradient(ellipse at 50% 62%, rgba(20, 184, 166, 0.25), transparent 38%),
+      radial-gradient(ellipse at 76% 18%, rgba(96, 165, 250, 0.2), transparent 34%),
+      linear-gradient(145deg, rgba(5, 12, 24, 0.97), rgba(11, 27, 44, 0.91) 52%, rgba(7, 18, 30, 0.98));
+    backdrop-filter: blur(8px);
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+  .splash-screen::before, .splash-screen::after {
+    content: ""; position: absolute; pointer-events: none; border-radius: 50%;
+  }
+  .splash-screen::before {
+    width: min(76vw, 780px); aspect-ratio: 1; border: 1px solid rgba(125, 211, 252, 0.12);
+    box-shadow: 0 0 100px rgba(34, 211, 238, 0.09), inset 0 0 90px rgba(34, 211, 238, 0.06);
+    animation: splashOrbit 28s linear infinite;
+  }
+  .splash-screen::after {
+    width: min(58vw, 590px); aspect-ratio: 1; border: 1px solid rgba(255,255,255,0.08);
+    transform: rotateX(68deg) rotateZ(-24deg);
+  }
+  .splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .splash-content { position: relative; z-index: 1; width: min(700px, calc(100vw - 36px)); padding: 34px 20px; }
+  .splash-kicker {
+    display: inline-flex; align-items: center; gap: 9px; margin-bottom: 22px;
+    color: #a7f3d0; font-size: 10px; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase;
+  }
+  .splash-kicker::before, .splash-kicker::after { content: ""; width: 25px; height: 1px; background: #34d399; opacity: 0.75; }
+  .splash-title { font-size: clamp(42px, 8vw, 88px); line-height: 0.9; font-weight: 1000; letter-spacing: -0.07em; text-shadow: 0 10px 50px rgba(0,0,0,0.45); }
+  .splash-title span { display: block; color: #6ee7b7; }
+  .splash-story { max-width: 470px; margin: 24px auto 28px; color: #cbd5e1; font-size: clamp(13px, 2vw, 16px); line-height: 1.7; }
+  .splash-story strong { color: white; }
+  .splash-play {
+    min-width: 210px; padding: 15px 25px; border: 1px solid rgba(167,243,208,0.8); border-radius: 999px;
+    color: #052e25; background: linear-gradient(135deg, #a7f3d0, #34d399);
+    box-shadow: 0 0 30px rgba(52,211,153,0.26), inset 0 1px rgba(255,255,255,0.65);
+    cursor: pointer; font-size: 12px; font-weight: 1000; letter-spacing: 0.16em; text-transform: uppercase;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .splash-play:hover { transform: translateY(-2px); box-shadow: 0 0 42px rgba(52,211,153,0.42), inset 0 1px rgba(255,255,255,0.65); }
+  .splash-controls { margin-top: 22px; color: #94a3b8; font-size: 10px; letter-spacing: 0.04em; }
+  .splash-controls b { color: #e2e8f0; }
+  .splash-skyline {
+    position: absolute; left: 0; right: 0; bottom: -1px; height: min(22vh, 170px); opacity: 0.32;
+    background:
+      linear-gradient(to top, #020617 0 16%, transparent 16%),
+      repeating-linear-gradient(90deg, transparent 0 4%, rgba(96,165,250,0.24) 4.1% 4.35%, transparent 4.45% 7.5%);
+    clip-path: polygon(0 42%, 4% 42%, 4% 25%, 9% 25%, 9% 48%, 14% 48%, 14% 15%, 19% 15%, 19% 38%, 24% 38%, 24% 30%, 31% 30%, 31% 52%, 36% 52%, 36% 8%, 42% 8%, 42% 43%, 47% 43%, 47% 24%, 53% 24%, 53% 50%, 58% 50%, 58% 18%, 63% 18%, 63% 40%, 68% 40%, 68% 28%, 75% 28%, 75% 48%, 80% 48%, 80% 12%, 86% 12%, 86% 39%, 91% 39%, 91% 22%, 96% 22%, 96% 46%, 100% 46%, 100% 100%, 0 100%);
+  }
+  @keyframes splashOrbit { to { transform: rotate(360deg); } }
+
   /* Compact status bar */
   .status-panel {
     position: fixed; top: 14px; right: 14px; z-index: 11;
@@ -118,7 +181,13 @@
   .key.w { grid-column: 2; grid-row: 1; } .key.a { grid-column: 1; grid-row: 2; }
   .key.s { grid-column: 2; grid-row: 2; } .key.d { grid-column: 3; grid-row: 2; }
 
-  @media (max-width: 720px) { .city-map { display: none; } .hud { max-width: 220px; } }
+  @media (max-width: 720px) {
+    .city-map { display: none; } .hud { max-width: 220px; }
+    .mini-map-panel { width: 150px; left: 8px; bottom: 8px; padding: 6px; border-radius: 14px; }
+    #miniMap { width: 136px; height: 136px; }
+    .mini-map-head { margin: 0 3px 4px; }
+    .status-panel { right: 8px; top: 8px; }
+  }
 </style>
 
 <script type="importmap">
@@ -182,9 +251,20 @@
   <button type="button" class="food-close" id="foodMenuClose">Close</button>
 </div>
 
-<div class="city-map">
-  <h2>CITY MAP</h2>
-  <p>4x bigger city — explore the roads!</p>
+<div class="mini-map-panel" aria-label="Live city minimap">
+  <div class="mini-map-head"><strong>LIVE MAP</strong><span>N ↑</span></div>
+  <canvas id="miniMap" width="220" height="220" aria-label="Top-down map showing your position and nearby roads"></canvas>
+</div>
+
+<div id="splashScreen" class="splash-screen" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
+  <div class="splash-skyline"></div>
+  <div class="splash-content">
+    <div class="splash-kicker">A life in the city</div>
+    <h1 id="splashTitle" class="splash-title">EVERY SHIFT<span>HAS A PURPOSE</span></h1>
+    <p class="splash-story">One hardworking brother. One big city. <strong>One reason to never give up.</strong><br>Build a better life and help your sister heal.</p>
+    <button id="splashPlay" class="splash-play" type="button">Enter the city&nbsp; →</button>
+    <p class="splash-controls"><b>WASD</b> move &nbsp;·&nbsp; <b>E</b> interact &nbsp;·&nbsp; <b>Drag</b> look around</p>
+  </div>
 </div>
 
 <div class="keyboard">
@@ -200,9 +280,9 @@ import * as THREE from 'three';
 // ---------- Scene ----------
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 55, 160);
+scene.fog = new THREE.Fog(0x87ceeb, 240, 1450);
 
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 320);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 3200);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -338,6 +418,7 @@ const policeLightMats = [];
 const interactionSpots = [];
 const treePositions = [];
 const vehicles = [];
+const mapFeatures = [];
 const lodEntries = [];
 let fountainWater = null;
 
@@ -382,6 +463,9 @@ function addCollider(x, z, w, d, rotY) {
   colliders.push(collider);
   return collider;
 }
+function addMapFeature(type, x, z, w, d) {
+  mapFeatures.push({ type: type, x: x, z: z, w: w || 1, d: d || w || 1 });
+}
 function isCollidingAt(x, z, radius, ignoredCollider) {
   const r = radius === undefined ? 0.38 : radius;
   for (let i = 0; i < colliders.length; i++) {
@@ -400,7 +484,9 @@ const storeGlassMat = new THREE.MeshStandardMaterial({ color: 0x99d9e8, roughnes
 const lampLightMat = new THREE.MeshStandardMaterial({ color: 0xfff7cc, emissive: 0xffdf8a, emissiveIntensity: 1.6, roughness: 0.4 });
 
 // ---------- Ground ----------
-const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 72), new THREE.MeshStandardMaterial({ color: 0x55b96a, roughness: 1 }));
+const WORLD_RADIUS = 1500;
+const WORLD_LIMIT = 1400;
+const ground = new THREE.Mesh(new THREE.CircleGeometry(WORLD_RADIUS, 96), new THREE.MeshStandardMaterial({ color: 0x55b96a, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
 scene.add(ground);
 
@@ -465,6 +551,7 @@ function addDriveway(group, depth, width) {
 }
 
 function addLotPad(x, z, w, d, rotY, color) {
+  addMapFeature('building', x, z, w, d);
   const pad = addBox(scene, w, 0.12, d, color || 0xc7ced6, x, 0.06, z);
   pad.rotation.y = rotY || 0; pad.castShadow = false;
   return pad;
@@ -629,7 +716,7 @@ function addVehicle(type, x, z, rotY, color) {
     maxSpeed: isBike ? 19 : 24, reverseMax: isBike ? 4 : 10,
     accel: isBike ? 21 : 16, reverseAccel: isBike ? 8 : 11,
     brake: isBike ? 30 : 26, handbrakePower: isBike ? 38 : 34,
-    turnRate: isBike ? 3.4 : 2.35, steerMax: isBike ? 0.68 : 0.55,
+    turnRate: (isBike ? 3.4 : 2.35) * 1.5, steerMax: isBike ? 0.68 : 0.55,
     lateralDamp: isBike ? 9 : 5.5, coastDrag: isBike ? 5 : 7,
     minTurnSpeed: isBike ? 0.8 : 0.6, halfW: isBike ? 0.42 : 0.95,
     halfL: isBike ? 1.1 : 2, collisionRadius: isBike ? 0.55 : 1.2
@@ -873,6 +960,7 @@ function addHedge(park, parkX, parkZ, lx, lz, length, alongX) {
 }
 
 function addGreenSpace(x, z) {
+  addMapFeature('park', x, z, 15, 15);
   const park = new THREE.Group();
   park.position.set(x, 0, z);
   scene.add(park);
@@ -921,6 +1009,7 @@ function addGreenSpace(x, z) {
 
 // ---------- Parking lots ----------
 function addParkingLot(x, z) {
+  addMapFeature('parking', x, z, 15, 15);
   const lot = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), parkingMaterial);
   lot.rotation.x = -Math.PI / 2; lot.position.set(x, 0.04, z); lot.receiveShadow = true; scene.add(lot);
   [-4.6, 4.6].forEach(function(offsetZ) {
@@ -1042,6 +1131,11 @@ for (let i = 0; i < 30; i++) {
   const angle = Math.random() * Math.PI * 2, radius = 105 + Math.random() * 25;
   addTree(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.9 + Math.random() * 0.8, false);
 }
+for (let i = 0; i < 260; i++) {
+  const angle = Math.random() * Math.PI * 2;
+  const radius = Math.sqrt(145 * 145 + Math.random() * (1420 * 1420 - 145 * 145));
+  addTree(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.8 + Math.random() * 0.75, false);
+}
 for (let i = 0; i < 18; i++) {
   const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), mat(0x9ca3af));
   const angle = Math.random() * Math.PI * 2, radius = 105 + Math.random() * 28;
@@ -1158,6 +1252,7 @@ let gameMinutesTotal = STATUS_CONFIG.startMinutes;
 let sleeping = false, sleepTimer = 0;
 let chatOpen = false;
 let foodMenuOpen = false;
+let gameStarted = false;
 let currentNearGreenery = false;
 let lastEffectText = '', lastWarningText = '', lastPromptHtml = '';
 let currentInteraction = null, statusWarningCooldown = 0;
@@ -1189,6 +1284,17 @@ const chatCloseBtn = document.getElementById('chatClose');
 const foodMenuEl = document.getElementById('foodMenu');
 const foodListEl = document.getElementById('foodList');
 const foodMenuCloseEl = document.getElementById('foodMenuClose');
+const miniMapCanvas = document.getElementById('miniMap');
+const miniMapCtx = miniMapCanvas.getContext('2d');
+const splashScreenEl = document.getElementById('splashScreen');
+const splashPlayEl = document.getElementById('splashPlay');
+
+function startGame() {
+  if (gameStarted) return;
+  gameStarted = true;
+  splashScreenEl.classList.add('hidden');
+}
+splashPlayEl.addEventListener('click', startGame);
 
 const statUI = {
   hunger: { row: hungerRowEl, fill: hungerFillEl, value: hungerValueEl },
@@ -1251,6 +1357,7 @@ function updateEffectAndWarning(nearGreen) {
 }
 
 function updateStatuses(delta, isMoving, sprinting) {
+  if (!gameStarted) return;
   const timeFactor = sleeping ? 3 : 1;
   const gameHours = delta * STATUS_CONFIG.gameMinutesPerRealSecond * timeFactor / 60;
   gameMinutesTotal += gameHours * 60;
@@ -1704,6 +1811,13 @@ function updateHUD() {
 }
 
 addEventListener('keydown', function(e) {
+  if (!gameStarted) {
+    if (e.code === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      startGame();
+    }
+    return;
+  }
   keys[e.code] = true;
   updateHUD();
 
@@ -1754,6 +1868,102 @@ function turnTowards(current, target, amount) {
   while (diff > Math.PI) diff -= Math.PI * 2;
   while (diff < -Math.PI) diff += Math.PI * 2;
   return current + diff * Math.min(1, amount);
+}
+
+function drawMiniMap(position, heading) {
+  const ctx = miniMapCtx;
+  const size = miniMapCanvas.width;
+  const center = size / 2;
+  const radius = center - 7;
+  const scale = 0.76;
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = '#285a43';
+  ctx.fillRect(0, 0, size, size);
+  ctx.translate(center, center);
+  ctx.scale(scale, scale);
+  ctx.translate(-position.x, -position.z);
+
+  mapFeatures.forEach(function(feature) {
+    if (Math.abs(feature.x - position.x) > radius / scale + feature.w ||
+        Math.abs(feature.z - position.z) > radius / scale + feature.d) return;
+    ctx.fillStyle = feature.type === 'park' ? '#3d8b57' :
+      feature.type === 'parking' ? '#59636a' : '#9a927b';
+    ctx.fillRect(feature.x - feature.w / 2, feature.z - feature.d / 2, feature.w, feature.d);
+    ctx.strokeStyle = 'rgba(230,237,230,0.22)';
+    ctx.lineWidth = 0.55;
+    ctx.strokeRect(feature.x - feature.w / 2, feature.z - feature.d / 2, feature.w, feature.d);
+  });
+
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#a4aaa2';
+  ctx.lineWidth = ROAD_WIDTH + 1.4;
+  ROAD_POSITIONS.forEach(function(coord) {
+    ctx.beginPath(); ctx.moveTo(coord, -ROAD_LENGTH / 2); ctx.lineTo(coord, ROAD_LENGTH / 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-ROAD_LENGTH / 2, coord); ctx.lineTo(ROAD_LENGTH / 2, coord); ctx.stroke();
+  });
+  ctx.strokeStyle = '#343a40';
+  ctx.lineWidth = ROAD_WIDTH;
+  ROAD_POSITIONS.forEach(function(coord) {
+    ctx.beginPath(); ctx.moveTo(coord, -ROAD_LENGTH / 2); ctx.lineTo(coord, ROAD_LENGTH / 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-ROAD_LENGTH / 2, coord); ctx.lineTo(ROAD_LENGTH / 2, coord); ctx.stroke();
+  });
+  ctx.strokeStyle = 'rgba(250,204,21,0.8)';
+  ctx.lineWidth = 0.45;
+  ctx.setLineDash([1.7, 2.2]);
+  ROAD_POSITIONS.forEach(function(coord) {
+    ctx.beginPath(); ctx.moveTo(coord, -ROAD_LENGTH / 2); ctx.lineTo(coord, ROAD_LENGTH / 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-ROAD_LENGTH / 2, coord); ctx.lineTo(ROAD_LENGTH / 2, coord); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  treePositions.forEach(function(tree) {
+    const dx = tree.x - position.x, dz = tree.z - position.z;
+    if (dx * dx + dz * dz > (radius / scale) ** 2) return;
+    ctx.fillStyle = '#14532d';
+    ctx.beginPath(); ctx.arc(tree.x, tree.z, 0.75, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+
+  interactionSpots.forEach(function(spot) {
+    if (spot.type !== 'supplies') return;
+    const dx = (spot.x - position.x) * scale, dy = (spot.z - position.z) * scale;
+    if (dx * dx + dy * dy > radius * radius) return;
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath(); ctx.arc(center + dx, center + dy, 3.2, 0, Math.PI * 2); ctx.fill();
+  });
+  vehicles.forEach(function(vehicle) {
+    const dx = (vehicle.group.position.x - position.x) * scale;
+    const dy = (vehicle.group.position.z - position.z) * scale;
+    if (dx * dx + dy * dy > radius * radius) return;
+    ctx.save();
+    ctx.translate(center + dx, center + dy);
+    ctx.rotate(-vehicle.group.rotation.y);
+    ctx.fillStyle = vehicle.type === 'bike' ? '#38bdf8' : '#fbbf24';
+    ctx.fillRect(-2.2, -4.5, 4.4, 9);
+    ctx.restore();
+  });
+
+  ctx.save();
+  ctx.translate(center, center);
+  ctx.rotate(Math.PI - heading);
+  ctx.fillStyle = '#f8fafc';
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -8); ctx.lineTo(5.5, 6); ctx.lineTo(0, 3); ctx.lineTo(-5.5, 6);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(center, center, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(226,232,240,0.78)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
 }
 
 // ---------- Vehicle camera ----------
@@ -1817,10 +2027,10 @@ function animate() {
     const nextX = vehicle.group.position.x + velocity.x * delta;
     const nextZ = vehicle.group.position.z + velocity.z * delta;
     if (!isCollidingAt(nextX, vehicle.group.position.z, vehicle.collisionRadius, vehicle.collider))
-      vehicle.group.position.x = THREE.MathUtils.clamp(nextX, -140, 140);
+      vehicle.group.position.x = THREE.MathUtils.clamp(nextX, -WORLD_LIMIT, WORLD_LIMIT);
     else { vehicle.speed *= 0.3; vehicle.velocity.set(0, 0, 0); }
     if (!isCollidingAt(vehicle.group.position.x, nextZ, vehicle.collisionRadius, vehicle.collider))
-      vehicle.group.position.z = THREE.MathUtils.clamp(nextZ, -140, 140);
+      vehicle.group.position.z = THREE.MathUtils.clamp(nextZ, -WORLD_LIMIT, WORLD_LIMIT);
     else { vehicle.speed *= 0.3; vehicle.velocity.set(0, 0, 0); }
     updateCollider(vehicle.collider, vehicle.group.position.x, vehicle.group.position.z,
       vehicle.halfW * 2, vehicle.halfL * 2, vehicle.group.rotation.y);
@@ -1861,8 +2071,8 @@ function animate() {
 
     if (isMoving) {
       moveDir.normalize();
-      const nextX = THREE.MathUtils.clamp(player.man.position.x + moveDir.x * speed * delta, -140, 140);
-      const nextZ = THREE.MathUtils.clamp(player.man.position.z + moveDir.z * speed * delta, -140, 140);
+      const nextX = THREE.MathUtils.clamp(player.man.position.x + moveDir.x * speed * delta, -WORLD_LIMIT, WORLD_LIMIT);
+      const nextZ = THREE.MathUtils.clamp(player.man.position.z + moveDir.z * speed * delta, -WORLD_LIMIT, WORLD_LIMIT);
       if (!isCollidingAt(nextX, player.man.position.z)) player.man.position.x = nextX;
       if (!isCollidingAt(player.man.position.x, nextZ)) player.man.position.z = nextZ;
       const targetAngle = Math.atan2(moveDir.x, moveDir.z);
@@ -1949,6 +2159,7 @@ function animate() {
     camera.lookAt(target);
   }
 
+  drawMiniMap(activeTransform.position, drivingVehicle ? drivingVehicle.group.rotation.y : player.man.rotation.y);
   renderer.render(scene, camera);
 }
 animate();
