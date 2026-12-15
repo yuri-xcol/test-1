@@ -50,24 +50,24 @@
     position: relative; z-index: 1; width: min(1220px, calc(100vw - 72px));
     min-height: min(760px, 94vh); display: flex; flex-direction: column; justify-content: center;
   }
-  .splash-brand { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 auto 34px; }
+  .splash-brand { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 24px; }
   .splash-brand-mark { width: 62px; height: 62px; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.38)); }
   .splash-brand-name { color: #fff; font-size: clamp(28px, 5vw, 50px); font-weight: 1000; line-height: 0.86; letter-spacing: -0.065em; text-shadow: 0 5px 25px rgba(0,0,0,0.45); }
   .splash-brand-name span { display: block; margin-top: 6px; color: #a7f3d0; font-size: 0.32em; line-height: 1; letter-spacing: 0.37em; text-align: right; }
   .splash-hero { display: grid; grid-template-columns: minmax(240px, 0.95fr) minmax(320px, 1fr); align-items: center; gap: clamp(20px, 5vw, 76px); }
   .splash-character {
-    position: relative; display: flex; align-items: end; justify-content: center; min-height: 440px;
+    position: relative; display: flex; align-items: end; justify-content: center; min-height: 500px;
     filter: drop-shadow(0 28px 30px rgba(0,0,0,0.32));
   }
   .splash-character::after {
     content: ""; position: absolute; left: 12%; right: 12%; bottom: 8px; height: 32px;
     border-radius: 50%; background: rgba(3,10,18,0.72); filter: blur(10px);
   }
-  .splash-character svg { position: relative; z-index: 1; width: min(100%, 340px); max-height: 48vh; overflow: visible; }
-  .splash-copy { max-width: 490px; padding: 30px; border: 1px solid rgba(226,232,240,0.18); border-radius: 26px; background: linear-gradient(145deg, rgba(10,21,34,0.78), rgba(10,21,34,0.4)); box-shadow: 0 24px 70px rgba(0,0,0,0.2); backdrop-filter: blur(10px); }
+  .splash-character svg { position: relative; z-index: 1; width: min(100%, 390px); max-height: 65vh; overflow: visible; }
+  .splash-copy { max-width: 570px; padding: clamp(30px, 3.2vw, 46px); border: 1px solid rgba(226,232,240,0.18); border-radius: 30px; background: linear-gradient(145deg, rgba(10,21,34,0.82), rgba(10,21,34,0.58)); box-shadow: 0 24px 70px rgba(0,0,0,0.2); backdrop-filter: blur(10px); }
   .splash-kicker { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; color: #a7f3d0; font-size: 10px; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase; }
   .splash-kicker::before { content: ""; width: 22px; height: 2px; background: #34d399; }
-  .splash-title { font-size: clamp(34px, 5vw, 58px); line-height: 0.98; font-weight: 1000; letter-spacing: -0.065em; text-shadow: 0 8px 36px rgba(0,0,0,0.45); }
+  .splash-title { font-size: clamp(38px, 5.2vw, 68px); line-height: 0.98; font-weight: 1000; letter-spacing: -0.065em; text-shadow: 0 8px 36px rgba(0,0,0,0.45); }
   .splash-title span { display: block; color: #6ee7b7; }
   .splash-story { max-width: 430px; margin: 18px 0 24px; color: #d3deeb; font-size: clamp(13px, 1.7vw, 16px); line-height: 1.7; }
   .splash-story strong { color: white; }
@@ -182,12 +182,12 @@
     .mini-map-head { margin: 0 3px 4px; }
     .status-panel { right: 8px; top: 8px; }
     .splash-content { width: min(540px, calc(100vw - 28px)); min-height: 100svh; justify-content: center; padding: 18px 0; }
-    .splash-brand { gap: 9px; margin-bottom: 8px; }
+    .splash-brand { gap: 9px; margin: 0 auto 8px; }
     .splash-brand-mark { width: 42px; height: 42px; }
     .splash-brand-name { font-size: 29px; }
     .splash-hero { grid-template-columns: 0.68fr 1fr; gap: 8px; }
-    .splash-character { min-height: 260px; }
-    .splash-character svg { max-height: 36vh; }
+    .splash-character { min-height: 300px; }
+    .splash-character svg { max-height: 46vh; }
     .splash-copy { padding: 18px 15px; border-radius: 20px; }
     .splash-kicker { font-size: 8px; letter-spacing: 0.15em; }
     .splash-title { font-size: clamp(25px, 6vw, 38px); }
@@ -302,8 +302,10 @@
           <path d="m91 386 32 5-2 17-54 7c-8 1-12-8-4-13zM169 387l25-5 24 18c7 6 3 14-6 13l-48-6z" fill="#111827" stroke="#020617" stroke-width="4"/>
           <path d="M96 167c9-17 26-28 48-28 27 0 46 14 51 39l-2 113c-29 17-74 17-105 0z" fill="url(#heroJacket)" stroke="#102c48" stroke-width="5"/>
           <path d="m138 144 11 1 12 128-17 8-14-8z" fill="#dbeafe" opacity=".9"/>
-          <path d="m100 179-28 17-14 78 19 8 32-64zM186 179l29 21 5 66-19 6-24-58z" fill="url(#heroJacket)" stroke="#102c48" stroke-width="5"/>
-          <path d="m57 270 18 5-4 30c-1 10-13 12-18 4l-7-12zM201 267l19-3 9 25c3 9-7 17-15 10l-18-18z" fill="url(#heroSkin)" stroke="#9a5b38" stroke-width="4"/>
+          <path d="m100 179-25 16-10 29q-2 8 7 12l14 5 27-34zM186 179l29 21 5 66-19 6-24-58z" fill="url(#heroJacket)" stroke="#102c48" stroke-width="5"/>
+          <path d="M79 231c20-5 46-19 68-34 9-6 18-3 22 4 5 7 1 16-7 21l-48 29c-11 7-22 5-31-1l-9-7z" fill="url(#heroSkin)" stroke="#9a5b38" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="166" cy="202" r="13" fill="url(#heroSkin)" stroke="#9a5b38" stroke-width="3"/>
+          <path d="m201 267 19-3 9 25c3 9-7 17-15 10l-18-18z" fill="url(#heroSkin)" stroke="#9a5b38" stroke-width="4"/>
           <path d="M133 123h25v31h-25z" fill="url(#heroSkin)"/>
           <circle cx="145" cy="88" r="44" fill="url(#heroSkin)" stroke="#9a5b38" stroke-width="2.5"/>
           <path d="M101 90a44 44 0 0 1 88 0l-7-5c-8 1-15-3-21-10-8 8-20 10-31 6-9 6-18 9-27 8z" fill="#38251f" stroke="#241713" stroke-width="2.5" stroke-linejoin="round"/>
@@ -316,7 +318,7 @@
       </div>
       <section class="splash-copy">
         <div class="splash-kicker">Your story starts here</div>
-        <h1 id="splashTitle" class="splash-title">EVERY SHIFT<span>HAS A PURPOSE</span></h1>
+        <h1 id="splashTitle" class="splash-title">EVERY SHIFT<span>HAS A<br>PURPOSE</span></h1>
         <p class="splash-story">One hardworking brother. One big city. <strong>One reason to never give up.</strong><br>Build a better life and help your sister heal.</p>
         <button id="splashPlay" class="splash-play" type="button">Enter the city&nbsp; →</button>
         <p class="splash-controls"><b>WASD</b> move &nbsp;·&nbsp; <b>E</b> interact &nbsp;·&nbsp; <b>Drag</b> look around</p>
