@@ -132,8 +132,9 @@
   <p>
     <b>WASD</b> Move &nbsp;•&nbsp; <b>Shift</b> Sprint &nbsp;•&nbsp; <b>Space</b> Jump<br>
     <b>Drag</b> Camera &nbsp;•&nbsp; <b>R</b> Reset<br>
-    <b>E</b> Interact / Car &nbsp;•&nbsp; <b>M</b> Music &nbsp;•&nbsp; <b>T</b> Chat<br>
-    In car: <b>W/S</b> Gas/Brake &nbsp;•&nbsp; <b>A/D</b> Steer
+    <b>E</b> Interact / Car / Bike &nbsp;•&nbsp; <b>M</b> Music &nbsp;•&nbsp; <b>T</b> Chat<br>
+    In car/bike: <b>W/S</b> Gas/Brake &nbsp;•&nbsp; <b>A/D</b> Steer &nbsp;•&nbsp; <b>Space</b> Handbrake<br>
+    🏍️ Motorbike parked at the park entrance
   </p>
 </div>
 
@@ -336,7 +337,7 @@ const clouds = [];
 const policeLightMats = [];
 const interactionSpots = [];
 const treePositions = [];
-const cars = [];
+const vehicles = [];
 const lodEntries = [];
 let fountainWater = null;
 
@@ -368,17 +369,24 @@ function applyDistanceLOD(originX, originZ) {
   }
 }
 
-function addCollider(x, z, w, d, rotY) {
+function updateCollider(collider, x, z, w, d, rotY) {
   const rotation = rotY || 0;
-  const normalized = ((rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  const quarterTurn = Math.round(normalized / (Math.PI / 2)) % 2 === 1;
-  const hw = (quarterTurn ? d : w) / 2, hd = (quarterTurn ? w : d) / 2;
-  colliders.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd });
+  const cos = Math.abs(Math.cos(rotation)), sin = Math.abs(Math.sin(rotation));
+  const halfX = (cos * w + sin * d) / 2, halfZ = (sin * w + cos * d) / 2;
+  collider.minX = x - halfX; collider.maxX = x + halfX;
+  collider.minZ = z - halfZ; collider.maxZ = z + halfZ;
 }
-function isCollidingAt(x, z, radius) {
+function addCollider(x, z, w, d, rotY) {
+  const collider = {};
+  updateCollider(collider, x, z, w, d, rotY);
+  colliders.push(collider);
+  return collider;
+}
+function isCollidingAt(x, z, radius, ignoredCollider) {
   const r = radius === undefined ? 0.38 : radius;
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
+    if (c === ignoredCollider) continue;
     if (x > c.minX - r && x < c.maxX + r && z > c.minZ - r && z < c.maxZ + r) return true;
   }
   return false;
@@ -513,25 +521,125 @@ function addBench(x, z, rotY) {
 }
 
 function createCar(color) {
-  const car = new THREE.Group();
+  const car = new THREE.Group(); car.rotation.order = 'YXZ';
   addBox(car, 1.8, 0.55, 3.9, color, 0, 0.55, 0);
-  addBox(car, 1.55, 0.5, 1.9, darkGlassMat, 0, 1.02, -0.1);
+  addBox(car, 1.55, 0.52, 1.9, darkGlassMat, 0, 1.02, -0.1);
+  addBox(car, 1.45, 0.12, 1.7, color, 0, 1.32, -0.1);
+  addBox(car, 1.85, 0.22, 0.18, 0x1f2937, 0, 0.42, 2.0);
+  addBox(car, 1.85, 0.22, 0.18, 0x1f2937, 0, 0.42, -2.0);
   addBox(car, 0.35, 0.16, 0.06, 0xfef3c7, -0.55, 0.62, 1.96);
   addBox(car, 0.35, 0.16, 0.06, 0xfef3c7, 0.55, 0.62, 1.96);
-  [[-0.82, 1.25], [0.82, 1.25], [-0.82, -1.25], [0.82, -1.25]].forEach(function(p) {
-    const wheel = addCylinder(car, 0.3, 0.3, 0.2, 0x111827, p[0], 0.3, p[1], 18);
-    wheel.rotation.z = Math.PI / 2;
+  const tail = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.7 });
+  addBox(car, 0.35, 0.16, 0.06, tail, -0.55, 0.62, -1.97);
+  addBox(car, 0.35, 0.16, 0.06, tail, 0.55, 0.62, -1.97);
+  addBox(car, 0.22, 0.12, 0.08, 0x111827, -0.85, 1.05, 0.85);
+  addBox(car, 0.22, 0.12, 0.08, 0x111827, 0.85, 1.05, 0.85);
+  const wheels = [], fronts = [];
+  [[-0.82, 1.25], [0.82, 1.25], [-0.82, -1.25], [0.82, -1.25]].forEach(function(p, i) {
+    const wheel = createVehicleWheel(0.3, 0.2);
+    wheel.position.set(p[0], 0.3, p[1]);
+    car.add(wheel); wheels.push(wheel); if (i < 2) fronts.push(wheel);
   });
+  car.userData = { wheelsAll: wheels, frontPivots: fronts, wheelRadius: 0.3 };
+  car.traverse(function(obj) { if (obj.isMesh) obj.castShadow = true; });
   return car;
 }
 
-function addCar(x, z, rotY, color) {
-  const car = createCar(color);
-  car.position.set(x, 0, z); car.rotation.y = rotY;
-  scene.add(car);
-  cars.push({ group: car, x: x, z: z, speed: 0 });
-  addCollider(x, z, 1.9, 4, rotY);
+const vehicleBlackMat = mat(0x111827);
+const vehicleChromeMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c8, roughness: 0.28, metalness: 0.75 });
+
+function createVehicleWheel(radius, width) {
+  const wheel = new THREE.Group(); wheel.rotation.order = 'YXZ';
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 20), vehicleBlackMat);
+  tire.rotation.z = Math.PI / 2; wheel.add(tire);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, width + 0.05, 14), vehicleChromeMat);
+  hub.rotation.z = Math.PI / 2; wheel.add(hub);
+  const axle = new THREE.Mesh(new THREE.BoxGeometry(width + 0.07, radius * 1.55, radius * 0.3), vehicleChromeMat);
+  wheel.add(axle);
+  wheel.traverse(function(obj) { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
+  return wheel;
 }
+
+function addBikeBeam(parent, start, end, radius, material) {
+  const direction = new THREE.Vector3().subVectors(end, start);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, direction.length(), 10), materialFrom(material));
+  beam.position.copy(start).add(end).multiplyScalar(0.5);
+  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  beam.castShadow = true; beam.receiveShadow = true; parent.add(beam);
+  return beam;
+}
+
+function createMotorbike(color) {
+  const bike = new THREE.Group(); bike.rotation.order = 'YXZ';
+  const paint = new THREE.MeshStandardMaterial({ color: color, roughness: 0.32, metalness: 0.25 });
+  const rear = createVehicleWheel(0.35, 0.16);
+  rear.position.set(0, 0.35, -0.88); bike.add(rear);
+  const frontAssembly = new THREE.Group();
+  frontAssembly.rotation.order = 'YXZ';
+  frontAssembly.position.set(0, 0.35, 0.98); bike.add(frontAssembly);
+  const front = createVehicleWheel(0.35, 0.14); frontAssembly.add(front);
+  [-0.09, 0.09].forEach(function(sx) {
+    const fork = addCylinder(frontAssembly, 0.035, 0.035, 1.05, vehicleChromeMat, sx, 0.38, -0.14, 10);
+    fork.rotation.x = -0.28;
+  });
+  const bars = addCylinder(frontAssembly, 0.035, 0.035, 0.74, 0x1f2937, 0, 0.82, -0.3, 10);
+  bars.rotation.z = Math.PI / 2;
+  addBox(frontAssembly, 0.16, 0.09, 0.09, vehicleBlackMat, -0.38, 0.82, -0.3);
+  addBox(frontAssembly, 0.16, 0.09, 0.09, vehicleBlackMat, 0.38, 0.82, -0.3);
+  const headlight = addCylinder(frontAssembly, 0.13, 0.15, 0.12, lampLightMat, 0, 0.6, 0.03, 14);
+  headlight.rotation.x = Math.PI / 2;
+  addBox(frontAssembly, 0.26, 0.07, 0.8, paint, 0, 0.4, 0.02).rotation.x = -0.12;
+  const windscreen = addBox(frontAssembly, 0.44, 0.5, 0.04, storeGlassMat, 0, 0.98, -0.16);
+  windscreen.rotation.x = -0.35; windscreen.userData.noShadow = true;
+  addBox(frontAssembly, 0.28, 0.3, 0.04, 0xffffff, 0, 0.38, 0.17).rotation.x = -0.2;
+
+  addBox(bike, 0.44, 0.42, 0.72, 0x374151, 0, 0.46, -0.08);
+  const tank = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.45, 6, 14), paint);
+  tank.position.set(0, 0.84, 0.14); tank.rotation.x = Math.PI / 2;
+  tank.scale.set(0.9, 0.85, 1); tank.castShadow = true; bike.add(tank);
+  addBox(bike, 0.38, 0.16, 1.0, vehicleBlackMat, 0, 0.84, -0.48).rotation.x = 0.06;
+  addBox(bike, 0.08, 0.28, 0.65, paint, -0.24, 0.65, -0.28);
+  addBox(bike, 0.08, 0.28, 0.65, paint, 0.24, 0.65, -0.28);
+  addBikeBeam(bike, new THREE.Vector3(0, 0.78, -0.7), new THREE.Vector3(0, 0.38, -0.88), 0.05, 0x1f2937);
+  addBox(bike, 0.26, 0.07, 0.8, paint, 0, 0.72, -0.92).rotation.x = 0.25;
+  const tail = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.2 });
+  addBox(bike, 0.22, 0.12, 0.08, tail, 0, 0.68, -1.16);
+  addBox(bike, 0.3, 0.22, 0.04, 0xffffff, 0, 0.5, -1.18).rotation.x = 0.2;
+  const exhaust = addCylinder(bike, 0.07, 0.07, 1.0, vehicleChromeMat, 0.26, 0.3, -0.35, 12);
+  exhaust.rotation.x = Math.PI / 2;
+  const exhaustTip = addCylinder(bike, 0.078, 0.078, 0.18, 0x374151, 0.26, 0.3, -0.88, 12);
+  exhaustTip.rotation.x = Math.PI / 2;
+  addBox(bike, 0.22, 0.06, 0.18, vehicleBlackMat, -0.33, 0.38, -0.05);
+  addBox(bike, 0.22, 0.06, 0.18, vehicleBlackMat, 0.33, 0.38, -0.05);
+  bike.userData = { wheelsAll: [front, rear], frontPivots: [frontAssembly], wheelRadius: 0.35 };
+  bike.traverse(function(obj) {
+    if (obj.isMesh) { obj.castShadow = !obj.userData.noShadow; obj.receiveShadow = true; }
+  });
+  return bike;
+}
+
+function addVehicle(type, x, z, rotY, color) {
+  const isBike = type === 'bike';
+  const group = isBike ? createMotorbike(color) : createCar(color);
+  group.position.set(x, 0, z); group.rotation.y = rotY; scene.add(group);
+  const vehicle = {
+    type: type, group: group, speed: 0, steerAngle: 0, velocity: new THREE.Vector3(), wheelSpin: 0,
+    wheelsAll: group.userData.wheelsAll, frontPivots: group.userData.frontPivots,
+    wheelRadius: group.userData.wheelRadius,
+    maxSpeed: isBike ? 19 : 24, reverseMax: isBike ? 4 : 10,
+    accel: isBike ? 21 : 16, reverseAccel: isBike ? 8 : 11,
+    brake: isBike ? 30 : 26, handbrakePower: isBike ? 38 : 34,
+    turnRate: isBike ? 3.4 : 2.35, steerMax: isBike ? 0.68 : 0.55,
+    lateralDamp: isBike ? 9 : 5.5, coastDrag: isBike ? 5 : 7,
+    minTurnSpeed: isBike ? 0.8 : 0.6, halfW: isBike ? 0.42 : 0.95,
+    halfL: isBike ? 1.1 : 2, collisionRadius: isBike ? 0.55 : 1.2
+  };
+  vehicle.collider = addCollider(x, z, vehicle.halfW * 2, vehicle.halfL * 2, rotY);
+  vehicles.push(vehicle);
+  return vehicle;
+}
+function addCar(x, z, rotY, color) { return addVehicle('car', x, z, rotY, color); }
+function addBike(x, z, rotY, color) { return addVehicle('bike', x, z, rotY, color); }
 
 // ---------- Houses ----------
 function addHouse(x, z, rotY) {
@@ -860,6 +968,7 @@ addCar(30, 28.4, Math.PI, 0xf97316);
 addCar(36, 28.4, 0, 0xe2e8f0);
 addCar(33, 37.6, Math.PI, 0x111827);
 addCar(39, 37.6, 0, 0xef4444);
+addBike(11, -18, 0, 0x2563eb);
 
 // ---------- Build the outer ring (new lots = 4x bigger city total) ----------
 const ALL_COLS = [-77, -55, -33, -11, 11, 33, 55, 77];
@@ -1052,7 +1161,7 @@ let foodMenuOpen = false;
 let currentNearGreenery = false;
 let lastEffectText = '', lastWarningText = '', lastPromptHtml = '';
 let currentInteraction = null, statusWarningCooldown = 0;
-let drivingCar = null;
+let drivingVehicle = null;
 
 let musicPlaying = false, audioCtx = null, musicInterval = null, musicStep = 0;
 
@@ -1131,7 +1240,7 @@ function updateEffectAndWarning(nearGreen) {
   else if (stats.happiness <= 20) warning = '💔 Sad — try music or a walk!';
 
   let effect = '';
-  if (drivingCar) effect = '🚗 Driving';
+  if (drivingVehicle) effect = drivingVehicle.type === 'bike' ? '🏍️ Riding bike' : '🚗 Driving';
   if (sleeping) effect = '💤 Resting';
   if (nearGreen) effect += (effect ? ' • ' : '') + '🌿 Greenery';
   if (musicPlaying) effect += (effect ? ' • ' : '') + '🎵 Music';
@@ -1196,7 +1305,7 @@ function eatFood(item) {
 }
 
 function openFoodMenu() {
-  if (sleeping || chatOpen || drivingCar) return;
+  if (sleeping || chatOpen || drivingVehicle) return;
   foodMenuOpen = true;
   renderFoodMenu();
   foodMenuEl.classList.remove('hidden');
@@ -1258,7 +1367,7 @@ function clearMovementKeys() {
   updateHUD();
 }
 function startNap() {
-  if (sleeping || drivingCar) return;
+  if (sleeping || drivingVehicle) return;
   sleeping = true; sleepTimer = 0;
   clearMovementKeys();
   showToast('💤 Napping... Press E to wake up.', 3000);
@@ -1273,33 +1382,74 @@ function wakeUp(finished) {
 }
 
 // ---------- Driving (separate physics from walking) ----------
-function enterCar(carEntry) {
-  if (sleeping || chatOpen || drivingCar || foodMenuOpen) return;
-  drivingCar = carEntry;
-  drivingCar.speed = 0;
-  player.man.visible = false;
+function resetVehicleMotion(vehicle) {
+  vehicle.speed = 0; vehicle.steerAngle = 0; vehicle.velocity.set(0, 0, 0); vehicle.wheelSpin = 0;
+  vehicle.group.rotation.x = 0; vehicle.group.rotation.z = 0;
+  vehicle.wheelsAll.forEach(function(wheel) { wheel.rotation.x = 0; });
+  vehicle.frontPivots.forEach(function(wheel) { wheel.rotation.y = 0; });
+  updateCollider(vehicle.collider, vehicle.group.position.x, vehicle.group.position.z,
+    vehicle.halfW * 2, vehicle.halfL * 2, vehicle.group.rotation.y);
+}
+function enterVehicle(vehicle) {
+  if (sleeping || chatOpen || drivingVehicle || foodMenuOpen) return;
+  drivingVehicle = vehicle;
+  resetVehicleMotion(vehicle);
+  if (vehicle.type === 'bike') player.man.visible = true;
+  else player.man.visible = false;
   clearMovementKeys();
-  cameraDistance = Math.max(cameraDistance, 9);
-  showToast('🚗 In the car — W/S gas-brake, A/D steer. Press E to exit.', 3000);
+  cameraDistance = Math.max(cameraDistance, vehicle.type === 'bike' ? 7 : 9);
+  yaw = vehicle.group.rotation.y + Math.PI;
+  smoothCamPos = null; smoothLookAt = null;
+  showToast(vehicle.type === 'bike'
+    ? '🏍️ Riding the motorbike — W/S gas-brake, A/D steer. Press E to get off.'
+    : '🚗 In the car — W/S gas-brake, A/D steer. Press E to exit.', 3000);
   updateStatusUI();
 }
-function exitCar() {
-  if (!drivingCar) return;
-  const car = drivingCar;
-  drivingCar = null;
-  const sideOffset = new THREE.Vector3(1.8, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.group.rotation.y);
-  player.man.position.set(car.group.position.x + sideOffset.x, 0, car.group.position.z + sideOffset.z);
-  player.man.rotation.y = car.group.rotation.y;
+function applyRiderPose(elapsed, speedFactor) {
+  player.body.position.y = 0.05 + Math.sin(elapsed * 25) * 0.008 * speedFactor;
+  player.body.rotation.x = 0.3;
+  player.legL.rotation.x = -0.95; player.legR.rotation.x = -0.95;
+  player.legL.rotation.z = -0.22; player.legR.rotation.z = 0.22;
+  player.armL.rotation.x = -1.05; player.armR.rotation.x = -1.05;
+  player.armL.rotation.z = 0.3; player.armR.rotation.z = -0.3;
+}
+function resetRiderPose() {
+  player.man.rotation.x = 0; player.man.rotation.z = 0;
+  player.legL.rotation.set(0, 0, 0); player.legR.rotation.set(0, 0, 0);
+  player.armL.rotation.set(0, 0, 0); player.armR.rotation.set(0, 0, 0);
+  player.body.position.y = 0; player.body.rotation.x = 0;
+}
+function exitVehicle() {
+  if (!drivingVehicle) return;
+  const vehicle = drivingVehicle;
+  drivingVehicle = null;
+  resetVehicleMotion(vehicle);
+  const rot = vehicle.group.rotation.y;
+  const forward = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot));
+  const right = new THREE.Vector3(Math.cos(rot), 0, -Math.sin(rot));
+  const offsets = vehicle.type === 'bike'
+    ? [[1.1, 0], [-1.1, 0], [0, 1.6], [0, -1.6]]
+    : [[1.8, 0], [-1.8, 0], [0, 3], [0, -3]];
+  let position = vehicle.group.position.clone();
+  for (let i = 0; i < offsets.length; i++) {
+    const [side, along] = offsets[i];
+    const x = vehicle.group.position.x + right.x * side + forward.x * along;
+    const z = vehicle.group.position.z + right.z * side + forward.z * along;
+    if (!isCollidingAt(x, z, 0.38)) { position.set(x, 0, z); break; }
+  }
+  player.man.position.copy(position);
+  player.man.rotation.y = rot;
   player.man.visible = true;
   playerY = 0; velocityY = 0; grounded = true;
+  resetRiderPose();
   clearMovementKeys();
-  showToast('🚶 Got out of the car.', 2400);
+  showToast(vehicle.type === 'bike' ? '🚶 Got off the bike.' : '🚶 Got out of the car.', 2400);
   updateStatusUI();
 }
 
 // ---------- Live chat (standalone feature, press T) ----------
 function openChat() {
-  if (sleeping || drivingCar || foodMenuOpen) return;
+  if (sleeping || drivingVehicle || foodMenuOpen) return;
   chatOpen = true;
   clearMovementKeys();
   chatBoxEl.classList.remove('hidden');
@@ -1343,13 +1493,24 @@ function getNearestInteraction() {
     if (dist <= candidate.radius && dist < bestDistance) { bestDistance = dist; best = candidate; }
   }
   interactionSpots.forEach(function(spot) { consider(spot, spot.x, spot.z); });
-  cars.forEach(function(car) { consider({ type: 'car', label: 'Enter the car', radius: 2.6, car: car }, car.group.position.x, car.group.position.z); });
+  vehicles.forEach(function(vehicle) {
+    const isBike = vehicle.type === 'bike';
+    consider({
+      type: 'vehicle', vehicle: vehicle,
+      label: isBike ? 'Ride the motorbike' : 'Enter the car',
+      radius: isBike ? 2.4 : 2.6
+    }, vehicle.group.position.x, vehicle.group.position.z);
+  });
   return best;
 }
 
 function updateInteractionPrompt() {
   let html = '';
-  if (drivingCar) { currentInteraction = null; html = '🚗 Driving... <span class="key-token">E</span> Exit car'; }
+  if (drivingVehicle) {
+    currentInteraction = null;
+    html = (drivingVehicle.type === 'bike' ? '🏍️ Riding... ' : '🚗 Driving... ') +
+      '<span class="key-token">E</span> ' + (drivingVehicle.type === 'bike' ? 'Get off bike' : 'Exit car');
+  }
   else if (sleeping) { currentInteraction = null; html = '💤 Napping... <span class="key-token">E</span> Wake up'; }
   else if (!chatOpen && !foodMenuOpen) {
     currentInteraction = getNearestInteraction();
@@ -1368,11 +1529,11 @@ function activateInteraction(interaction) {
   if (interaction.type === 'supplies') openFoodMenu();
   else if (interaction.type === 'nap') startNap();
   else if (interaction.type === 'music') toggleMusic();
-  else if (interaction.type === 'car') enterCar(interaction.car);
+  else if (interaction.type === 'vehicle') enterVehicle(interaction.vehicle);
 }
 
 function isNearGreenery() {
-  const p = drivingCar ? drivingCar.group.position : player.man.position;
+  const p = drivingVehicle ? drivingVehicle.group.position : player.man.position;
   if (p.x >= 2 && p.x <= 20 && p.z >= -20 && p.z <= -2) return true;
   for (let i = 0; i < treePositions.length; i++) {
     const dx = p.x - treePositions[i].x, dz = p.z - treePositions[i].z;
@@ -1512,7 +1673,11 @@ let yaw = 0, pitch = 0.32, cameraDistance = 8;
 let walkTime = 0, walkBlend = 0, velocityY = 0, playerY = 0, grounded = true;
 
 function resetPlayer() {
-  if (drivingCar) drivingCar = null;
+  if (drivingVehicle) {
+    resetVehicleMotion(drivingVehicle);
+    drivingVehicle = null;
+  }
+  resetRiderPose();
   player.man.visible = true;
   player.man.position.set(0, 0, 10);
   player.man.rotation.y = Math.PI;
@@ -1548,7 +1713,7 @@ addEventListener('keydown', function(e) {
   if (e.repeat) return;
 
   if (e.code === 'KeyE') {
-    if (drivingCar) exitCar();
+    if (drivingVehicle) exitVehicle();
     else if (sleeping) wakeUp(false);
     else if (currentInteraction) activateInteraction(currentInteraction);
   } else if (e.code === 'KeyM') {
@@ -1559,7 +1724,7 @@ addEventListener('keydown', function(e) {
 
   if (e.code === 'Space') {
     e.preventDefault();
-    if (grounded && !drivingCar) { velocityY = 7.5; grounded = false; }
+    if (grounded && !drivingVehicle) { velocityY = 7.5; grounded = false; }
   }
   if (e.code === 'KeyR') resetPlayer();
 });
@@ -1592,18 +1757,7 @@ function turnTowards(current, target, amount) {
   return current + diff * Math.min(1, amount);
 }
 
-// ---------- Car physics constants (arcade racing style, separate from walking) ----------
-const CAR_MAX_SPEED = 24;
-const CAR_REVERSE_MAX = 10;
-const CAR_ACCEL = 16;
-const CAR_BRAKE = 24;        // active brake (S while moving forward, or W while reversing)
-const CAR_HANDBRAKE = 34;    // Space while driving
-const CAR_COAST_DRAG = 7;    // gentle drag when no throttle input at all
-const CAR_TURN_RATE = 2.4;   // max rad/s at full steer + full speed
-const CAR_MIN_SPEED_TO_TURN = 0.5; // below this, car can't pivot (no spinning in place)
-const CAR_STEER_MAX = 0.6;   // max wheel steer angle (radians), used as a spring target
-const CAR_STEER_LERP = 9;    // how fast the "wheel" springs toward target / back to center
-const CAR_LATERAL_DAMP = 5.5; // how fast sideways slide (drift) is damped out each second
+// ---------- Vehicle camera ----------
 const CAR_CAM_LERP = 4.5;    // camera smoothing speed while driving
 
 let smoothCamPos = null;
@@ -1621,64 +1775,74 @@ function animate() {
 
   const controlLocked = sleeping || chatOpen || foodMenuOpen;
 
-  if (drivingCar) {
-    // ---- Car driving logic: arcade racing physics, fully distinct from on-foot movement ----
-    if (drivingCar.velocity === undefined) drivingCar.velocity = new THREE.Vector3();
-    if (drivingCar.steerAngle === undefined) drivingCar.steerAngle = 0;
-
+  if (drivingVehicle) {
+    const vehicle = drivingVehicle;
     const throttle = controlLocked ? 0 : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
     const steerInput = controlLocked ? 0 : (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0);
     const handbrake = !controlLocked && keys.Space;
 
-    // 3. Momentum & coasting friction (gradual accel, drag when idle, handbrake)
-    if (throttle > 0) {
-      if (drivingCar.speed < 0) drivingCar.speed += CAR_BRAKE * delta;       // braking out of reverse
-      else drivingCar.speed += CAR_ACCEL * delta;                            // accelerate forward
-    } else if (throttle < 0) {
-      if (drivingCar.speed > 0) drivingCar.speed -= CAR_BRAKE * delta;       // braking out of forward
-      else drivingCar.speed -= CAR_ACCEL * 0.7 * delta;                     // accelerate reverse (a bit weaker)
-    } else if (Math.abs(drivingCar.speed) > 0.01) {
-      drivingCar.speed -= Math.sign(drivingCar.speed) * CAR_COAST_DRAG * delta; // natural coasting drag
+    if (throttle > 0) vehicle.speed += (vehicle.speed < 0 ? vehicle.brake : vehicle.accel) * delta;
+    else if (throttle < 0) vehicle.speed -= (vehicle.speed > 0 ? vehicle.brake : vehicle.reverseAccel) * delta;
+    else if (Math.abs(vehicle.speed) > 0.01) vehicle.speed -= Math.sign(vehicle.speed) * vehicle.coastDrag * delta;
+    else vehicle.speed = 0;
+
+    if (handbrake && Math.abs(vehicle.speed) > 0.01)
+      vehicle.speed -= Math.sign(vehicle.speed) * vehicle.handbrakePower * delta;
+
+    if (Math.abs(vehicle.speed) < 0.02) vehicle.speed = 0;
+    vehicle.speed = THREE.MathUtils.clamp(vehicle.speed, -vehicle.reverseMax, vehicle.maxSpeed);
+
+    const targetSteer = steerInput * vehicle.steerMax;
+    vehicle.steerAngle += (targetSteer - vehicle.steerAngle) * Math.min(1, 9 * delta);
+    const speedFactor = Math.min(1, Math.abs(vehicle.speed) / 8);
+    if (Math.abs(vehicle.speed) >= vehicle.minTurnSpeed) {
+      const direction = vehicle.speed >= 0 ? 1 : -1;
+      vehicle.group.rotation.y += vehicle.steerAngle * vehicle.turnRate * speedFactor * direction * delta;
+    }
+
+    const targetRoll = vehicle.type === 'bike'
+      ? vehicle.steerAngle * speedFactor * 0.45
+      : -vehicle.steerAngle * speedFactor * 0.03;
+    vehicle.group.rotation.z += (targetRoll - vehicle.group.rotation.z) * Math.min(1, 8 * delta);
+
+    const rotation = vehicle.group.rotation.y;
+    const forward = new THREE.Vector3(Math.sin(rotation), 0, Math.cos(rotation));
+    const right = new THREE.Vector3(Math.cos(rotation), 0, -Math.sin(rotation));
+    let lateral = vehicle.velocity.dot(right);
+    lateral *= Math.max(0, 1 - vehicle.lateralDamp * delta);
+    const velocity = forward.clone().multiplyScalar(vehicle.speed).addScaledVector(right, lateral);
+    vehicle.velocity.copy(velocity);
+
+    const nextX = vehicle.group.position.x + velocity.x * delta;
+    const nextZ = vehicle.group.position.z + velocity.z * delta;
+    if (!isCollidingAt(nextX, vehicle.group.position.z, vehicle.collisionRadius, vehicle.collider))
+      vehicle.group.position.x = THREE.MathUtils.clamp(nextX, -140, 140);
+    else { vehicle.speed *= 0.3; vehicle.velocity.set(0, 0, 0); }
+    if (!isCollidingAt(vehicle.group.position.x, nextZ, vehicle.collisionRadius, vehicle.collider))
+      vehicle.group.position.z = THREE.MathUtils.clamp(nextZ, -140, 140);
+    else { vehicle.speed *= 0.3; vehicle.velocity.set(0, 0, 0); }
+    updateCollider(vehicle.collider, vehicle.group.position.x, vehicle.group.position.z,
+      vehicle.halfW * 2, vehicle.halfL * 2, vehicle.group.rotation.y);
+
+    vehicle.wheelSpin += vehicle.speed * delta / vehicle.wheelRadius;
+    vehicle.wheelsAll.forEach(function(wheel) { wheel.rotation.x = vehicle.wheelSpin; });
+    vehicle.frontPivots.forEach(function(wheel) { wheel.rotation.y = vehicle.steerAngle; });
+
+    if (vehicle.type === 'bike') {
+      player.man.visible = true;
+      player.man.position.set(
+        vehicle.group.position.x - forward.x * 0.32,
+        vehicle.group.position.y,
+        vehicle.group.position.z - forward.z * 0.32
+      );
+      player.man.rotation.y = rotation;
+      player.man.rotation.x = vehicle.group.rotation.x;
+      player.man.rotation.z = vehicle.group.rotation.z * 0.8;
+      applyRiderPose(elapsed, speedFactor);
     } else {
-      drivingCar.speed = 0;
+      player.man.visible = false;
+      player.man.position.copy(vehicle.group.position);
     }
-
-    if (handbrake && Math.abs(drivingCar.speed) > 0.01) {
-      drivingCar.speed -= Math.sign(drivingCar.speed) * CAR_HANDBRAKE * delta;
-    }
-
-    if (Math.abs(drivingCar.speed) < 0.02) drivingCar.speed = 0;
-    drivingCar.speed = THREE.MathUtils.clamp(drivingCar.speed, -CAR_REVERSE_MAX, CAR_MAX_SPEED);
-
-    // 2. Smooth steering return (spring): steerAngle eases toward the target, and back to 0 when released
-    const targetSteer = steerInput * CAR_STEER_MAX;
-    drivingCar.steerAngle += (targetSteer - drivingCar.steerAngle) * Math.min(1, CAR_STEER_LERP * delta);
-
-    // 1. Steering depends on speed & direction: no pivoting near-zero speed, reversed turn when going backward
-    if (Math.abs(drivingCar.speed) >= CAR_MIN_SPEED_TO_TURN) {
-      const turnDirection = drivingCar.speed >= 0 ? 1 : -1;
-      const speedFactor = Math.min(1, Math.abs(drivingCar.speed) / CAR_MAX_SPEED);
-      drivingCar.group.rotation.y += drivingCar.steerAngle * CAR_TURN_RATE * speedFactor * turnDirection * delta;
-    }
-
-    // 4. Forward vector from the car's own rotation + a damped lateral (grip) component for weight/slide feel
-    const rot = drivingCar.group.rotation.y;
-    const forward = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot));
-    const rightVec = new THREE.Vector3(Math.cos(rot), 0, -Math.sin(rot));
-
-    let lateral = drivingCar.velocity.dot(rightVec);
-    lateral *= Math.max(0, 1 - CAR_LATERAL_DAMP * delta);
-
-    const newVelocity = forward.clone().multiplyScalar(drivingCar.speed).addScaledVector(rightVec, lateral);
-    drivingCar.velocity.copy(newVelocity);
-
-    const nextX = drivingCar.group.position.x + newVelocity.x * delta;
-    const nextZ = drivingCar.group.position.z + newVelocity.z * delta;
-
-    if (!isCollidingAt(nextX, drivingCar.group.position.z, 1.2)) drivingCar.group.position.x = THREE.MathUtils.clamp(nextX, -140, 140);
-    else { drivingCar.speed *= 0.3; drivingCar.velocity.set(0, 0, 0); }
-    if (!isCollidingAt(drivingCar.group.position.x, nextZ, 1.2)) drivingCar.group.position.z = THREE.MathUtils.clamp(nextZ, -140, 140);
-    else { drivingCar.speed *= 0.3; drivingCar.velocity.set(0, 0, 0); }
   } else {
     // ---- Walking logic ----
     const forwardInput = controlLocked ? 0 : (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
@@ -1736,7 +1900,7 @@ function animate() {
     updateStatuses(delta, isMoving && !controlLocked, sprinting);
   }
 
-  const activeTransform = drivingCar ? drivingCar.group : player.man;
+  const activeTransform = drivingVehicle ? drivingVehicle.group : player.man;
   currentNearGreenery = isNearGreenery();
   updateEffectAndWarning(currentNearGreenery);
   updateNpcs(delta, elapsed);
@@ -1750,20 +1914,19 @@ function animate() {
   clouds.forEach(function(cloud) { cloud.position.x += delta * 0.35; if (cloud.position.x > 160) cloud.position.x = -160; });
 
   const target = activeTransform.position.clone();
-  target.y += drivingCar ? 1.1 : 1.6;
+  target.y += drivingVehicle ? (drivingVehicle.type === 'bike' ? 1.5 : 1.1) : 1.6;
   const desiredCamPos = new THREE.Vector3(
     target.x + Math.sin(yaw) * Math.cos(pitch) * cameraDistance,
     target.y + Math.sin(pitch) * cameraDistance,
     target.z + Math.cos(yaw) * Math.cos(pitch) * cameraDistance
   );
 
-  if (drivingCar) {
-    // 5. Smooth chase camera: lerp position and look-at target, look slightly ahead of the car
+  if (drivingVehicle) {
     if (!smoothCamPos) smoothCamPos = camera.position.clone();
     if (!smoothLookAt) smoothLookAt = target.clone();
 
-    const lookAhead = new THREE.Vector3(Math.sin(drivingCar.group.rotation.y), 0, Math.cos(drivingCar.group.rotation.y))
-      .multiplyScalar(Math.max(0, drivingCar.speed) * 0.25);
+    const lookAhead = new THREE.Vector3(Math.sin(drivingVehicle.group.rotation.y), 0, Math.cos(drivingVehicle.group.rotation.y))
+      .multiplyScalar(Math.max(0, drivingVehicle.speed) * 0.25);
     const desiredLookAt = target.clone().add(lookAhead);
 
     const camT = 1 - Math.exp(-CAR_CAM_LERP * delta);
