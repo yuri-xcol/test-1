@@ -28,14 +28,31 @@
 
   .mini-map-panel {
     position: fixed; left: 16px; bottom: 16px; z-index: 12;
-    width: 194px; padding: 8px; border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 18px; background: rgba(8, 15, 25, 0.78);
+    width: 552px; padding: 10px; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 22px; background: rgba(8, 15, 25, 0.82);
     box-shadow: 0 12px 32px rgba(0,0,0,0.38); backdrop-filter: blur(8px);
   }
-  .mini-map-head { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 6px; }
-  .mini-map-head strong { font-size: 9px; letter-spacing: 0.16em; color: #e2e8f0; }
-  .mini-map-head span { font-size: 8px; color: #94a3b8; letter-spacing: 0.08em; }
-  #miniMap { display: block; width: 176px; height: 176px; border-radius: 50%; }
+  .mini-map-head { display: flex; justify-content: space-between; align-items: center; margin: 0 5px 8px; }
+  .mini-map-head strong { font-size: 11px; letter-spacing: 0.16em; color: #e2e8f0; }
+  .mini-map-head span { font-size: 9px; color: #94a3b8; letter-spacing: 0.08em; }
+  .mini-map-display { position: relative; }
+  #miniMap { display: block; width: 528px; height: 528px; border-radius: 50%; }
+  .map-coordinates {
+    position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+    padding: 5px 10px; border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
+    background: rgba(8,15,25,0.84); color: #e2e8f0; font: 800 10px/1.2 monospace;
+    letter-spacing: 0.04em; white-space: nowrap; pointer-events: none;
+  }
+  .map-compass {
+    position: absolute; top: 13px; right: 12px; width: 42px; height: 42px;
+    display: grid; place-items: center; border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 50%; background: rgba(8,15,25,0.82); color: #cbd5e1;
+    font-size: 8px; font-weight: 900; pointer-events: none;
+  }
+  .map-compass-needle { position: absolute; width: 2px; height: 23px; transform-origin: center; }
+  .map-compass-needle::before { content: ""; position: absolute; top: 0; left: -3px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 10px solid #fb7185; }
+  .map-compass-needle::after { content: ""; position: absolute; bottom: 0; left: -3px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 10px solid #e2e8f0; }
+  .map-compass-n { position: absolute; top: 2px; color: #fb7185; }
 
   .splash-screen {
     position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
@@ -85,25 +102,35 @@
 
   /* Compact status bar */
   .status-panel {
-    position: fixed; top: 14px; right: 14px; z-index: 11;
-    width: 168px; background: rgba(15, 23, 42, 0.80); color: white;
-    padding: 9px 11px; border-radius: 12px; backdrop-filter: blur(6px);
+    position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 11;
+    width: min(960px, calc(100vw - 28px)); display: grid;
+    grid-template-columns: minmax(130px, 0.85fr) minmax(0, 3fr) auto;
+    align-items: center; gap: 12px;
+    background: rgba(15, 23, 42, 0.84); color: white;
+    padding: 9px 12px; border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; backdrop-filter: blur(8px);
     box-shadow: 0 8px 22px rgba(0,0,0,0.25);
   }
-  #clockLabel { display: block; color: #7dd3fc; font-size: 10px; text-align: center; margin-bottom: 6px; }
-  .mini-stat { display: flex; align-items: center; gap: 5px; margin: 4px 0; }
-  .mini-stat .icon { font-size: 11px; width: 14px; text-align: center; }
+  .topbar-location { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .topbar-location span { color: #a7f3d0; font-size: 8px; font-weight: 900; letter-spacing: 0.16em; white-space: nowrap; }
+  #clockLabel { display: block; color: #e2e8f0; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .topbar-stats { display: grid; grid-template-columns: repeat(3, minmax(70px, 1fr)); gap: 10px; }
+  .mini-stat { display: flex; align-items: center; gap: 5px; min-width: 0; margin: 0; }
+  .mini-stat .icon { font-size: 12px; width: 15px; text-align: center; }
   .mini-bar {
     flex: 1; height: 7px; border-radius: 4px; overflow: hidden;
     background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
   }
   .mini-fill { height: 100%; width: 100%; background: #22c55e; transition: width 0.2s, background-color 0.2s; }
-  .mini-pct { font-size: 9px; width: 26px; text-align: right; opacity: 0.85; }
+  .mini-pct { font-size: 9px; width: 25px; text-align: right; opacity: 0.85; }
   @keyframes lowPulse { from { opacity: 0.4; } to { opacity: 1; } }
   .mini-stat.low .mini-fill { animation: lowPulse 0.6s ease-in-out infinite alternate; }
-  #effectLine { margin-top: 7px; font-size: 10px; text-align: center; opacity: 0.85; }
-  #statusWarning { min-height: 13px; margin-top: 3px; color: #fca5a5; font-size: 10px; font-weight: 800; text-align: center; }
-  .status-hint { margin-top: 7px; font-size: 9px; line-height: 1.4; opacity: 0.65; text-align: center; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  #effectLine { max-width: 120px; color: #cbd5e1; font-size: 9px; text-align: right; opacity: 0.85; }
+  #statusWarning { max-width: 140px; color: #fca5a5; font-size: 9px; font-weight: 800; text-align: right; }
+  .bag-toggle { position: relative; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; color: white; background: rgba(255,255,255,0.1); cursor: pointer; font-size: 21px; }
+  .bag-toggle:hover { background: rgba(34,197,94,0.24); border-color: #86efac; }
+  .bag-count { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #22c55e; color: #052e16; font-size: 9px; font-weight: 900; line-height: 17px; }
+  .status-hint { display: none; }
 
   .interaction-prompt {
     position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 15;
@@ -157,11 +184,46 @@
     border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: white;
     border-radius: 12px; padding: 10px 8px; text-align: center; cursor: pointer;
   }
-  .food-item:hover { background: rgba(34,197,94,0.3); border-color: #22c55e; }
+  .food-item:hover { background: rgba(255,255,255,0.12); }
   .food-item .emoji { font-size: 24px; display: block; margin-bottom: 4px; }
   .food-item .name { font-size: 12px; font-weight: 800; }
   .food-item .restore { font-size: 10px; opacity: 0.7; margin-top: 2px; }
+  .food-actions { display: flex; gap: 5px; margin-top: 8px; }
+  .food-actions button { flex: 1; min-width: 0; border: 0; border-radius: 7px; padding: 6px 3px; color: #052e16; background: #86efac; cursor: pointer; font-size: 9px; font-weight: 900; }
+  .food-actions button:last-child { color: #e2e8f0; background: rgba(255,255,255,0.16); }
   .food-close { margin-top: 12px; width: 100%; border: none; border-radius: 10px; background: rgba(255,255,255,0.12); color: white; padding: 9px; font-weight: 700; cursor: pointer; font-size: 12px; }
+
+  .inventory-menu {
+    position: fixed; inset: 0; z-index: 25; display: grid; place-items: center;
+    padding: 16px; background: rgba(2,6,14,0.72); backdrop-filter: blur(7px);
+  }
+  .inventory-menu.hidden { display: none; }
+  .inventory-shell {
+    position: relative; width: min(680px, calc(100vw - 30px)); padding: 13px;
+    border: 7px solid #7f1d1d; border-radius: 38px;
+    background: linear-gradient(145deg, #fb5144, #c91e24 58%, #8f151f);
+    box-shadow: 0 25px 85px rgba(0,0,0,0.6), inset 0 2px rgba(255,255,255,0.44);
+  }
+  .inventory-shell::before { content: ""; position: absolute; top: -21px; left: 50%; width: 115px; height: 22px; transform: translateX(-50%); border: 5px solid #7f1d1d; border-bottom: 0; border-radius: 50% 50% 0 0; }
+  .inventory-header { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px 11px; color: white; }
+  .inventory-title { font-size: 14px; font-weight: 1000; letter-spacing: 0.18em; }
+  .inventory-subtitle { margin-top: 3px; color: #fee2e2; font-size: 9px; letter-spacing: 0.08em; }
+  .inventory-close { width: 34px; height: 34px; border: 1px solid rgba(255,255,255,0.4); border-radius: 50%; color: white; background: rgba(0,0,0,0.2); cursor: pointer; font-size: 20px; }
+  .inventory-inner { overflow: hidden; border: 2px solid rgba(226,232,240,0.55); border-radius: 18px; background: #121b2a; }
+  .inventory-grid { display: grid; grid-template-columns: repeat(5, 1fr); }
+  .inventory-slot {
+    position: relative; aspect-ratio: 1.12; display: grid; place-items: center;
+    border: 1px solid rgba(203,213,225,0.25); color: white; background: linear-gradient(145deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96));
+    cursor: pointer; font-size: clamp(24px, 5vw, 42px);
+  }
+  .inventory-slot:hover, .inventory-slot.selected { background: linear-gradient(145deg, rgba(22,101,52,0.7), rgba(15,23,42,0.96)); box-shadow: inset 0 0 0 2px #4ade80; }
+  .inventory-slot.empty { cursor: default; }
+  .inventory-slot.empty:hover { background: linear-gradient(145deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96)); box-shadow: none; }
+  .inventory-quantity { position: absolute; right: 7px; bottom: 5px; min-width: 20px; padding: 2px 5px; border-radius: 8px; background: rgba(0,0,0,0.72); font-size: 11px; font-weight: 900; }
+  .inventory-details { min-height: 78px; padding: 11px 14px; border-top: 1px solid rgba(203,213,225,0.35); color: #e2e8f0; background: rgba(7,13,22,0.92); }
+  .inventory-details strong { display: block; margin-bottom: 5px; font-size: 12px; }
+  .inventory-details p { color: #bac6d5; font-size: 11px; line-height: 1.45; }
+  .inventory-use { float: right; margin-left: 12px; padding: 8px 12px; border: 0; border-radius: 8px; color: #052e16; background: #86efac; cursor: pointer; font-size: 10px; font-weight: 900; }
 
   .keyboard {
     position: fixed; right: 14px; bottom: 14px; z-index: 10;
@@ -177,10 +239,22 @@
 
   @media (max-width: 720px) {
     .city-map { display: none; } .hud { max-width: 220px; }
-    .mini-map-panel { width: 150px; left: 8px; bottom: 8px; padding: 6px; border-radius: 14px; }
-    #miniMap { width: 136px; height: 136px; }
+    .mini-map-panel { width: min(432px, calc(100vw - 16px)); left: 8px; bottom: 8px; padding: 6px; border-radius: 14px; }
+    #miniMap { width: min(408px, calc(100vw - 40px)); height: min(408px, calc(100vw - 40px)); }
     .mini-map-head { margin: 0 3px 4px; }
-    .status-panel { right: 8px; top: 8px; }
+    .map-coordinates { top: 10px; padding: 4px 7px; font-size: 9px; }
+    .map-compass { top: 9px; right: 8px; width: 36px; height: 36px; }
+    .status-panel { width: calc(100vw - 16px); top: 8px; grid-template-columns: minmax(95px, 0.8fr) minmax(0, 2fr) auto; gap: 6px; padding: 6px 7px; border-radius: 12px; }
+    .topbar-location span { font-size: 7px; letter-spacing: 0.1em; }
+    #clockLabel { font-size: 9px; }
+    .topbar-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    .mini-stat { gap: 2px; }
+    .mini-stat .icon { width: 12px; font-size: 10px; }
+    .mini-pct { width: 20px; font-size: 8px; }
+    .mini-bar { height: 6px; }
+    #effectLine, #statusWarning { display: none; }
+    .bag-toggle { width: 34px; height: 34px; font-size: 18px; }
+    .splash-content { width: min(540px, calc(100vw - 28px)); min-height: 100svh; justify-content: center; padding: 18px 0; }
     .splash-content { width: min(540px, calc(100vw - 28px)); min-height: 100svh; justify-content: center; padding: 18px 0; }
     .splash-brand { gap: 9px; margin-bottom: 8px; }
     .splash-brand-mark { width: 42px; height: 42px; }
@@ -202,6 +276,8 @@
     .splash-copy { padding: 14px 12px; }
     .splash-title { font-size: 25px; }
     .splash-story { font-size: 11px; }
+    .inventory-shell { border-width: 5px; border-radius: 26px; padding: 8px; }
+    .inventory-slot { aspect-ratio: 1; }
   }
 </style>
 
@@ -216,33 +292,43 @@
   <p>
     <b>WASD</b> Move &nbsp;•&nbsp; <b>Shift</b> Sprint &nbsp;•&nbsp; <b>Space</b> Jump<br>
     <b>Drag</b> Camera &nbsp;•&nbsp; <b>R</b> Reset<br>
-    <b>E</b> Interact / Car / Bike &nbsp;•&nbsp; <b>M</b> Music &nbsp;•&nbsp; <b>T</b> Chat<br>
+    <b>E</b> Interact / Car / Bike &nbsp;•&nbsp; <b>I</b> Bag &nbsp;•&nbsp; <b>M</b> Music &nbsp;•&nbsp; <b>T</b> Chat<br>
     In car/bike: <b>W/S</b> Gas/Brake &nbsp;•&nbsp; <b>A/D</b> Steer &nbsp;•&nbsp; <b>Space</b> Handbrake<br>
     🏍️ Motorbike parked at the park entrance
   </p>
 </div>
 
 <div class="status-panel">
-  <span id="clockLabel">Day 1 • 08:00</span>
-
-  <div class="mini-stat" id="hungerRow">
-    <span class="icon">🍔</span>
-    <div class="mini-bar"><div class="mini-fill" id="hungerFill"></div></div>
-    <span class="mini-pct" id="hungerValue">100%</span>
+  <div class="topbar-location">
+    <span>SMALL CITY · DOWNTOWN</span>
+    <strong id="clockLabel">Day 1 • 08:00</strong>
   </div>
-  <div class="mini-stat" id="energyRow">
-    <span class="icon">💪</span>
-    <div class="mini-bar"><div class="mini-fill" id="energyFill"></div></div>
-    <span class="mini-pct" id="energyValue">100%</span>
+  <div class="topbar-stats">
+    <div class="mini-stat" id="hungerRow">
+      <span class="icon">🍔</span>
+      <div class="mini-bar"><div class="mini-fill" id="hungerFill"></div></div>
+      <span class="mini-pct" id="hungerValue">100%</span>
+    </div>
+    <div class="mini-stat" id="energyRow">
+      <span class="icon">💪</span>
+      <div class="mini-bar"><div class="mini-fill" id="energyFill"></div></div>
+      <span class="mini-pct" id="energyValue">100%</span>
+    </div>
+    <div class="mini-stat" id="happinessRow">
+      <span class="icon">❤️</span>
+      <div class="mini-bar"><div class="mini-fill" id="happinessFill"></div></div>
+      <span class="mini-pct" id="happinessValue">100%</span>
+    </div>
   </div>
-  <div class="mini-stat" id="happinessRow">
-    <span class="icon">❤️</span>
-    <div class="mini-bar"><div class="mini-fill" id="happinessFill"></div></div>
-    <span class="mini-pct" id="happinessValue">100%</span>
+  <div class="topbar-actions">
+    <div>
+      <div id="effectLine">✨ Exploring</div>
+      <div id="statusWarning"></div>
+    </div>
+    <button id="bagToggle" class="bag-toggle" type="button" aria-label="Open inventory (I)" title="Bag / Inventory (I)">
+      🎒<span id="bagCount" class="bag-count">0</span>
+    </button>
   </div>
-
-  <div id="effectLine">✨ Exploring</div>
-  <div id="statusWarning"></div>
   <p class="status-hint">E at Minimarket to eat<br>E at bench/home to nap</p>
 </div>
 
@@ -261,14 +347,33 @@
 
 <div id="foodMenu" class="food-menu hidden">
   <h3>🏪 Minimarket Menu</h3>
-  <p class="sub">Free for residents — pick something to eat</p>
+  <p class="sub">Free for residents — eat now or pack it for your journey</p>
   <div class="food-list" id="foodList"></div>
   <button type="button" class="food-close" id="foodMenuClose">Close</button>
 </div>
 
 <div class="mini-map-panel" aria-label="Live city minimap">
-  <div class="mini-map-head"><strong>LIVE MAP</strong><span>N ↑</span></div>
-  <canvas id="miniMap" width="220" height="220" aria-label="Top-down map showing your position and nearby roads"></canvas>
+  <div class="mini-map-head"><strong>LIVE MAP</strong><span>POSITION · HEADING</span></div>
+  <div class="mini-map-display">
+    <canvas id="miniMap" width="660" height="660" aria-label="Top-down map showing your position and nearby roads"></canvas>
+    <div id="coordinateLabel" class="map-coordinates">X 0.0 · Y 0.0 · Z 0.0</div>
+    <div class="map-compass" aria-label="Compass">
+      <span class="map-compass-n">N</span><span id="compassNeedle" class="map-compass-needle"></span>
+    </div>
+  </div>
+</div>
+
+<div id="inventoryMenu" class="inventory-menu hidden" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
+  <section class="inventory-shell">
+    <header class="inventory-header">
+      <div><div id="inventoryTitle" class="inventory-title">TRAVEL BAG</div><div class="inventory-subtitle">PACKED FOR THE LONG ROAD</div></div>
+      <button id="inventoryClose" class="inventory-close" type="button" aria-label="Close inventory">×</button>
+    </header>
+    <div class="inventory-inner">
+      <div id="inventoryGrid" class="inventory-grid" aria-label="Inventory slots"></div>
+      <div id="inventoryDetails" class="inventory-details"></div>
+    </div>
+  </section>
 </div>
 
 <div id="splashScreen" class="splash-screen" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
@@ -487,13 +592,14 @@ function addInteractionSpot(x, z, radius, label, type, extra) {
   interactionSpots.push(spot);
 }
 
-function registerLod(group, x, z) {
+function registerLod(group, x, z, hideWhenFar) {
   const meshes = [];
   group.traverse(function(obj) { if (obj.isMesh && obj.castShadow) meshes.push(obj); });
-  lodEntries.push({ x: x, z: z, meshes: meshes, shadowOn: true });
+  lodEntries.push({ group: group, x: x, z: z, meshes: meshes, shadowOn: true, hideWhenFar: !!hideWhenFar, visible: true });
 }
 
 const LOD_SHADOW_DISTANCE = 36;
+const LOD_BUILDING_DISTANCE = 90;
 let lodFrameCounter = 0;
 function applyDistanceLOD(originX, originZ) {
   lodFrameCounter++;
@@ -501,7 +607,13 @@ function applyDistanceLOD(originX, originZ) {
   for (let i = 0; i < lodEntries.length; i++) {
     const entry = lodEntries[i];
     const dx = originX - entry.x, dz = originZ - entry.z;
-    const wantShadow = Math.sqrt(dx * dx + dz * dz) < LOD_SHADOW_DISTANCE;
+    const distanceSq = dx * dx + dz * dz;
+    const wantVisible = !entry.hideWhenFar || distanceSq < LOD_BUILDING_DISTANCE * LOD_BUILDING_DISTANCE;
+    if (wantVisible !== entry.visible) {
+      entry.visible = wantVisible;
+      entry.group.visible = wantVisible;
+    }
+    const wantShadow = distanceSq < LOD_SHADOW_DISTANCE * LOD_SHADOW_DISTANCE;
     if (wantShadow !== entry.shadowOn) {
       entry.shadowOn = wantShadow;
       for (let m = 0; m < entry.meshes.length; m++) entry.meshes[m].castShadow = wantShadow;
@@ -613,6 +725,7 @@ function addLotPad(x, z, w, d, rotY, color) {
   addMapFeature('building', x, z, w, d);
   const pad = addBox(scene, w, 0.12, d, color || 0xc7ced6, x, 0.06, z);
   pad.rotation.y = rotY || 0; pad.castShadow = false;
+  registerLod(pad, x, z, true);
   return pad;
 }
 
@@ -825,7 +938,7 @@ function addHouse(x, z, rotY) {
   house.position.set(x, 0, z); house.rotation.y = rotY;
   scene.add(house);
   finishBuilding(house);
-  registerLod(house, x, z);
+  registerLod(house, x, z, true);
   addInteractionSpot(
     x + Math.sin(rotY) * (d / 2 + 1.2), z + Math.cos(rotY) * (d / 2 + 1.2),
     2.4, 'Nap at home', 'nap'
@@ -865,9 +978,9 @@ function addOffice(x, z, rotY, height, name, baseColor, windowColor, antenna) {
   group.position.set(x, 0, z); group.rotation.y = rotY;
   scene.add(group);
   finishBuilding(group);
-  registerLod(group, x, z);
+  registerLod(group, x, z, true);
   addCollider(x, z, w, d, rotY);
-  addFloatingLabel(x, height + 2.7, z, name);
+  addFloatingLabel(0, height + 2.7, 0, name, group);
 }
 
 // ---------- Hospitals ----------
@@ -910,9 +1023,9 @@ function addHospital(x, z, rotY) {
   group.position.set(x, 0, z); group.rotation.y = rotY;
   scene.add(group);
   finishBuilding(group);
-  registerLod(group, x, z);
+  registerLod(group, x, z, true);
   addCollider(x, z, w, d, rotY);
-  addFloatingLabel(x, h + 3, z, 'HOSPITAL');
+  addFloatingLabel(0, h + 3, 0, 'HOSPITAL', group);
 }
 
 // ---------- Police station ----------
@@ -960,9 +1073,9 @@ function addPoliceStation(x, z, rotY) {
   group.position.set(x, 0, z); group.rotation.y = rotY;
   scene.add(group);
   finishBuilding(group);
-  registerLod(group, x, z);
+  registerLod(group, x, z, true);
   addCollider(x, z, w, d, rotY);
-  addFloatingLabel(x, h + 3, z, 'POLICE STATION');
+  addFloatingLabel(0, h + 3, 0, 'POLICE STATION', group);
   policeStationPos = { x: x, z: z };
 }
 
@@ -1007,9 +1120,9 @@ function addMinimarket(x, z, rotY) {
   scene.add(group);
   finishBuilding(group);
   glass.castShadow = false;
-  registerLod(group, x, z);
+  registerLod(group, x, z, true);
   addCollider(x, z, w, d, rotY);
-  addFloatingLabel(x, h + 2.4, z, 'MINIMARKET');
+  addFloatingLabel(0, h + 2.4, 0, 'MINIMARKET', group);
 }
 
 // ---------- Open green space / park ----------
@@ -1311,6 +1424,9 @@ let gameMinutesTotal = STATUS_CONFIG.startMinutes;
 let sleeping = false, sleepTimer = 0;
 let chatOpen = false;
 let foodMenuOpen = false;
+let inventoryOpen = false;
+let selectedInventoryItem = null;
+const inventory = {};
 let gameStarted = false;
 let currentNearGreenery = false;
 let lastEffectText = '', lastWarningText = '', lastPromptHtml = '';
@@ -1343,8 +1459,16 @@ const chatCloseBtn = document.getElementById('chatClose');
 const foodMenuEl = document.getElementById('foodMenu');
 const foodListEl = document.getElementById('foodList');
 const foodMenuCloseEl = document.getElementById('foodMenuClose');
+const inventoryMenuEl = document.getElementById('inventoryMenu');
+const inventoryGridEl = document.getElementById('inventoryGrid');
+const inventoryDetailsEl = document.getElementById('inventoryDetails');
+const inventoryCloseEl = document.getElementById('inventoryClose');
+const bagToggleEl = document.getElementById('bagToggle');
+const bagCountEl = document.getElementById('bagCount');
 const miniMapCanvas = document.getElementById('miniMap');
 const miniMapCtx = miniMapCanvas.getContext('2d');
+const coordinateLabelEl = document.getElementById('coordinateLabel');
+const compassNeedleEl = document.getElementById('compassNeedle');
 const splashScreenEl = document.getElementById('splashScreen');
 const splashPlayEl = document.getElementById('splashPlay');
 
@@ -1443,7 +1567,7 @@ function updateStatuses(delta, isMoving, sprinting) {
   updateEffectAndWarning(currentNearGreenery);
 }
 
-// ---------- Minimarket food menu (free, no inventory/price) ----------
+// ---------- Minimarket food menu and travel inventory ----------
 const FOOD_ITEMS = [
   { name: 'Burger', emoji: '🍔', hunger: 45, happiness: 3 },
   { name: 'Fried Rice', emoji: '🍛', hunger: 55, happiness: 4 },
@@ -1451,14 +1575,54 @@ const FOOD_ITEMS = [
   { name: 'Instant Noodles', emoji: '🍜', hunger: 38, happiness: 3 }
 ];
 
+function updateBagCount() {
+  const count = Object.keys(inventory).reduce(function(total, name) {
+    return total + inventory[name].quantity;
+  }, 0);
+  bagCountEl.textContent = String(count);
+  bagCountEl.setAttribute('aria-label', count + ' items in bag');
+}
+
+function packFood(item) {
+  if (!inventory[item.name] && Object.keys(inventory).length >= 15) {
+    showToast('🎒 Your bag is full.', 2400);
+    return;
+  }
+  if (!inventory[item.name]) inventory[item.name] = { item: item, quantity: 0 };
+  inventory[item.name].quantity++;
+  updateBagCount();
+  renderInventory();
+  showToast(item.emoji + ' Packed ' + item.name + ' in your bag.', 2400);
+  closeFoodMenu();
+}
+
 function renderFoodMenu() {
   foodListEl.innerHTML = '';
   FOOD_ITEMS.forEach(function(item) {
-    const btn = document.createElement('div');
-    btn.className = 'food-item';
-    btn.innerHTML = '<span class="emoji">' + item.emoji + '</span><div class="name">' + item.name + '</div><div class="restore">+' + item.hunger + '% hunger</div>';
-    btn.addEventListener('click', function() { eatFood(item); });
-    foodListEl.appendChild(btn);
+    const card = document.createElement('div');
+    card.className = 'food-item';
+    const emoji = document.createElement('span');
+    emoji.className = 'emoji';
+    emoji.textContent = item.emoji;
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = item.name;
+    const restore = document.createElement('div');
+    restore.className = 'restore';
+    restore.textContent = '+' + item.hunger + '% hunger';
+    const actions = document.createElement('div');
+    actions.className = 'food-actions';
+    const eatButton = document.createElement('button');
+    eatButton.type = 'button';
+    eatButton.textContent = 'Eat now';
+    eatButton.addEventListener('click', function() { eatFood(item); });
+    const packButton = document.createElement('button');
+    packButton.type = 'button';
+    packButton.textContent = 'Pack';
+    packButton.addEventListener('click', function() { packFood(item); });
+    actions.append(eatButton, packButton);
+    card.append(emoji, name, restore, actions);
+    foodListEl.appendChild(card);
   });
 }
 
@@ -1470,8 +1634,83 @@ function eatFood(item) {
   closeFoodMenu();
 }
 
+function renderInventory() {
+  inventoryGridEl.innerHTML = '';
+  const items = Object.keys(inventory).map(function(name) { return inventory[name]; });
+  for (let slot = 0; slot < 15; slot++) {
+    const entry = items[slot];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'inventory-slot' + (entry ? '' : ' empty') +
+      (entry && selectedInventoryItem === entry.item.name ? ' selected' : '');
+    button.setAttribute('aria-label', entry ? entry.item.name + ', quantity ' + entry.quantity : 'Empty slot');
+    if (entry) {
+      button.textContent = entry.item.emoji;
+      const quantity = document.createElement('span');
+      quantity.className = 'inventory-quantity';
+      quantity.textContent = String(entry.quantity);
+      button.appendChild(quantity);
+      button.addEventListener('click', function() {
+        selectedInventoryItem = entry.item.name;
+        renderInventory();
+      });
+    } else {
+      button.disabled = true;
+      button.textContent = '·';
+    }
+    inventoryGridEl.appendChild(button);
+  }
+
+  const selected = selectedInventoryItem && inventory[selectedInventoryItem];
+  if (!selected) {
+    selectedInventoryItem = null;
+    inventoryDetailsEl.textContent = '';
+    const message = document.createElement('p');
+    message.textContent = items.length ? 'Select an item to see its details.' : 'Your bag is empty. Visit the Minimarket to pack food.';
+    inventoryDetailsEl.appendChild(message);
+    return;
+  }
+
+  const useButton = document.createElement('button');
+  useButton.type = 'button';
+  useButton.className = 'inventory-use';
+  useButton.textContent = 'Eat';
+  useButton.addEventListener('click', function() {
+    const current = inventory[selected.item.name];
+    if (!current) return;
+    current.quantity--;
+    if (current.quantity <= 0) {
+      delete inventory[selected.item.name];
+      selectedInventoryItem = null;
+    }
+    updateBagCount();
+    eatFood(selected.item);
+    inventoryOpen = true;
+    inventoryMenuEl.classList.remove('hidden');
+    renderInventory();
+  });
+  const title = document.createElement('strong');
+  title.textContent = selected.item.emoji + ' ' + selected.item.name + ' × ' + selected.quantity;
+  const description = document.createElement('p');
+  description.textContent = 'Restores ' + selected.item.hunger + '% hunger and +' + selected.item.happiness + '% happiness.';
+  inventoryDetailsEl.replaceChildren(useButton, title, description);
+}
+
+function openInventory() {
+  if (sleeping || chatOpen || drivingVehicle || foodMenuOpen) return;
+  inventoryOpen = true;
+  renderInventory();
+  inventoryMenuEl.classList.remove('hidden');
+  clearMovementKeys();
+}
+
+function closeInventory() {
+  inventoryOpen = false;
+  inventoryMenuEl.classList.add('hidden');
+}
+
 function openFoodMenu() {
-  if (sleeping || chatOpen || drivingVehicle) return;
+  if (sleeping || chatOpen || drivingVehicle || inventoryOpen) return;
   foodMenuOpen = true;
   renderFoodMenu();
   foodMenuEl.classList.remove('hidden');
@@ -1482,6 +1721,15 @@ function closeFoodMenu() {
   foodMenuEl.classList.add('hidden');
 }
 foodMenuCloseEl.addEventListener('click', closeFoodMenu);
+bagToggleEl.addEventListener('click', function() {
+  if (inventoryOpen) closeInventory();
+  else openInventory();
+});
+inventoryCloseEl.addEventListener('click', closeInventory);
+inventoryMenuEl.addEventListener('click', function(event) {
+  if (event.target === inventoryMenuEl) closeInventory();
+});
+updateBagCount();
 
 // ---------- Simple generated music ----------
 const MUSIC_CHORDS = [
@@ -1557,7 +1805,7 @@ function resetVehicleMotion(vehicle) {
     vehicle.halfW * 2, vehicle.halfL * 2, vehicle.group.rotation.y);
 }
 function enterVehicle(vehicle) {
-  if (sleeping || chatOpen || drivingVehicle || foodMenuOpen) return;
+  if (sleeping || chatOpen || drivingVehicle || foodMenuOpen || inventoryOpen) return;
   drivingVehicle = vehicle;
   resetVehicleMotion(vehicle);
   if (vehicle.type === 'bike') player.man.visible = true;
@@ -1614,7 +1862,7 @@ function exitVehicle() {
 
 // ---------- Live chat (standalone feature, press T) ----------
 function openChat() {
-  if (sleeping || drivingVehicle || foodMenuOpen) return;
+  if (sleeping || drivingVehicle || foodMenuOpen || inventoryOpen) return;
   chatOpen = true;
   clearMovementKeys();
   chatBoxEl.classList.remove('hidden');
@@ -1677,7 +1925,7 @@ function updateInteractionPrompt() {
       '<span class="key-token">E</span> ' + (drivingVehicle.type === 'bike' ? 'Get off bike' : 'Exit car');
   }
   else if (sleeping) { currentInteraction = null; html = '💤 Napping... <span class="key-token">E</span> Wake up'; }
-  else if (!chatOpen && !foodMenuOpen) {
+  else if (!chatOpen && !foodMenuOpen && !inventoryOpen) {
     currentInteraction = getNearestInteraction();
     if (currentInteraction) html = '<span class="key-token">E</span> ' + currentInteraction.label;
   } else currentInteraction = null;
@@ -1854,6 +2102,7 @@ function resetPlayer() {
   sleeping = false; sleepTimer = 0;
   if (chatOpen) closeChat();
   if (foodMenuOpen) closeFoodMenu();
+  if (inventoryOpen) closeInventory();
   if (musicPlaying) toggleMusic();
 
   updateStatusUI();
@@ -1882,9 +2131,15 @@ addEventListener('keydown', function(e) {
 
   if (chatOpen) { if (!e.repeat && e.code === 'Escape') closeChat(); return; }
   if (foodMenuOpen) { if (!e.repeat && e.code === 'Escape') closeFoodMenu(); return; }
+  if (inventoryOpen) {
+    if (!e.repeat && (e.code === 'Escape' || e.code === 'KeyI')) closeInventory();
+    return;
+  }
   if (e.repeat) return;
 
-  if (e.code === 'KeyE') {
+  if (e.code === 'KeyI') {
+    openInventory();
+  } else if (e.code === 'KeyE') {
     if (drivingVehicle) exitVehicle();
     else if (sleeping) wakeUp(false);
     else if (currentInteraction) activateInteraction(currentInteraction);
@@ -1935,6 +2190,11 @@ function drawMiniMap(position, heading) {
   const center = size / 2;
   const radius = center - 7;
   const scale = 0.76;
+  const y = Number.isFinite(position.y) ? position.y : 0;
+  coordinateLabelEl.textContent = 'X ' + position.x.toFixed(1) + ' · Y ' + y.toFixed(1) + ' · Z ' + position.z.toFixed(1);
+  const bearing = ((heading + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  compassNeedleEl.style.transform = 'rotate(' + (bearing * 180 / Math.PI) + 'deg)';
+  compassNeedleEl.parentElement.setAttribute('aria-label', 'Heading ' + Math.round(bearing * 180 / Math.PI) + ' degrees');
 
   ctx.clearRect(0, 0, size, size);
   ctx.save();
@@ -2043,7 +2303,7 @@ function animate() {
 
   if (sleeping) { sleepTimer += delta; if (sleepTimer >= 5) wakeUp(true); }
 
-  const controlLocked = sleeping || chatOpen || foodMenuOpen;
+  const controlLocked = sleeping || chatOpen || foodMenuOpen || inventoryOpen;
 
   if (drivingVehicle) {
     const vehicle = drivingVehicle;
