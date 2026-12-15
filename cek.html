@@ -1397,8 +1397,6 @@ function enterVehicle(vehicle) {
   if (vehicle.type === 'bike') player.man.visible = true;
   else player.man.visible = false;
   clearMovementKeys();
-  cameraDistance = Math.max(cameraDistance, vehicle.type === 'bike' ? 7 : 9);
-  yaw = vehicle.group.rotation.y + Math.PI;
   smoothCamPos = null; smoothLookAt = null;
   showToast(vehicle.type === 'bike'
     ? '🏍️ Riding the motorbike — W/S gas-brake, A/D steer. Press E to get off.'
